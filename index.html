@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>J-20 像素飞行模拟器</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1016; font-family: "Consolas", "SF Mono", Menlo, monospace; color: #d8e6ef; user-select: none; }
+      canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+      #hud { position: fixed; inset: 0; pointer-events: none; font-size: 13px; letter-spacing: 0.5px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.65); }
+      .panel { position: absolute; background: rgba(8, 14, 20, 0.55); border: 1px solid rgba(120, 190, 220, 0.22); border-radius: 4px; padding: 10px 12px; }
+      #flight-data { top: 18px; left: 18px; min-width: 168px; line-height: 1.65; }
+      .row { display: flex; justify-content: space-between; gap: 18px; }
+      .label { color: #7d96a6; } .value { color: #eaf6ff; font-variant-numeric: tabular-nums; }
+      #throttle-box { bottom: 22px; left: 50%; transform: translateX(-50%); width: 260px; padding: 10px 12px 12px; }
+      .bar-track { height: 8px; margin-top: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
+      .bar-fill { height: 100%; width: 60%; background: #4fd6a0; transition: width 90ms linear; }
+      #crosshair { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; opacity: 0.55; }
+      #crosshair::before, #crosshair::after { content: ""; position: absolute; background: #9fe3ff; }
+      #crosshair::before { left: 50%; top: 0; width: 1px; height: 100%; }
+      #crosshair::after { top: 50%; left: 0; height: 1px; width: 100%; }
+      #hint { position: absolute; left: 18px; bottom: 18px; color: #6f8898; font-size: 12px; line-height: 1.7; }
+      #message { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); text-align: center; font-size: 15px; letter-spacing: 4px; color: #ff8f7a; opacity: 0; transition: opacity 180ms ease; }
+      #message.show { opacity: 1; }
+      #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(6, 10, 14, 0.82); cursor: pointer; z-index: 10; }
+      #overlay.hidden { display: none; }
+      #overlay h1 { font-size: 22px; font-weight: 500; letter-spacing: 6px; color: #dcefff; }
+      #overlay p { font-size: 13px; color: #7d96a6; letter-spacing: 1px; }
+      #overlay .start { margin-top: 6px; padding: 9px 26px; border: 1px solid rgba(120, 220, 190, 0.55); border-radius: 4px; color: #8ff0c8; font-size: 13px; letter-spacing: 3px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="hud">
+      <div id="flight-data" class="panel">
+        <div class="row"><span class="label">空速</span><span class="value"><span id="speed">0</span> km/h</span></div>
+        <div class="row"><span class="label">高度</span><span class="value"><span id="altitude">0</span> m</span></div>
+        <div class="row"><span class="label">航向</span><span class="value"><span id="heading">000</span>°</span></div>
+        <div class="row"><span class="label">帧率</span><span class="value"><span id="fps">60</span></span></div>
+      </div>
+      <div id="crosshair"></div>
+      <div id="throttle-box" class="panel">
+        <div class="row"><span class="label">油门</span><span class="value"><span id="throttle">60</span>%</span></div>
+        <div class="bar-track"><div id="throttle-bar" class="bar-fill"></div></div>
+      </div>
+      <div id="message">坠 机 · 重 新 起 飞</div>
+      <div id="hint">
+        W/S 俯仰 · A/D 滚转 · Q/E 偏航<br />
+        Shift/Ctrl 加减油门 · 鼠标操控机头 · R 重置
+      </div>
+    </div>
+    <div id="overlay">
+      <h1>J-20 像素飞行</h1>
+      <p>无限地形 · 山脉 · 城市 · 河流</p>
+      <div class="start">点击开始飞行</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
