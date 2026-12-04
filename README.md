@@ -2,6 +2,17 @@
 
 一个**单文件、零依赖**的浏览器飞行模拟器。three.js 已内嵌进 `index.html`，不需要 npm、不需要构建、不需要联网 —— 双击文件就能飞。
 
+## 在线游玩
+
+不想下载的话，直接用浏览器打开公网地址：
+
+**https://37noonzzm9s5mldye8c.traesite.cn**
+
+- 所有人可访问，不需要登录或邀请。
+- 需要支持 WebGL 的**桌面**浏览器（Chrome / Edge / Firefox / Safari）和键盘操作。
+- 手机浏览器能打开页面，但本作只做了键盘控制，没有触屏摇杆。
+- 换世界：把 `?seed=数字` 拼在网址后面，例如 `...traesite.cn/?seed=2024`。
+
 ## 快速开始
 
 直接双击 `index.html` 用浏览器打开即可。
@@ -62,6 +73,21 @@ http://localhost:8123/?seed=2024
 | ③ 视角 | 第三人称跟随（阻尼平滑、速度感 FOV；地平线严格水平，不跟随机身滚转） |
 | ④ 交互 | 键盘三轴控制、油门、重置、碰撞检测与坠毁 |
 | ⑤ 渲染 | 主循环、灯光跟随、水云动画、HUD 更新 |
+
+## 部署到 GitHub Pages
+
+仓库是公开仓库，`index.html` 直接在根目录，**不需要构建**，所以可以白嫖 GitHub 的免费静态托管：
+
+1. 打开仓库的 **Settings → Pages**（https://github.com/1efd/airplane/settings/pages）
+2. **Source** 选 `Deploy from a branch`
+3. **Branch** 选 `master`，目录选 `/ (root)`，点 **Save**
+4. 等大约 1 分钟，访问 **https://1efd.github.io/airplane/**
+
+说明：
+
+- 只需在网页上手动开启这一次，之后每次 `git push` 到 `master` 都会自动重新发布，地址不变。
+- 未开启 Pages 之前，`https://1efd.github.io/airplane/` 会返回 404，这是正常的。
+- 换世界同样支持参数：`https://1efd.github.io/airplane/?seed=2024`。
 
 ## 已知限制
 
