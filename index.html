@@ -46,7 +46,7 @@ canvas { display:block; }
   </div>
   <div class="panel dim">世界种子 <b id="seed" class="dim" style="min-width:auto">-</b>（URL 加 ?seed=数字 换世界）</div>
 </div>
-<div id="help" class="panel">W 俯冲 / S 拉升 &nbsp;·&nbsp; A D 滚转 &nbsp;·&nbsp; Q E 偏航 &nbsp;·&nbsp; Shift/Ctrl 油门 &nbsp;·&nbsp; R 重置</div>
+<div id="help" class="panel">W 俯冲 / S 拉升 &nbsp;·&nbsp; A 左滚 / D 右滚 &nbsp;·&nbsp; Q 左偏 / E 右偏 &nbsp;·&nbsp; Shift/Ctrl 油门 &nbsp;·&nbsp; R 重置</div>
 <div id="crash"><div class="t">已 坠 毁</div><div class="s">按 R 键重生</div></div>
 <div id="err"></div>
 <div id="flash"></div>
@@ -927,9 +927,9 @@ function checkCollision() {
 }
 
 function updateFlight(dt, t) {
-  const rollIn = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const rollIn = (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0);   // A=左滚 D=右滚
   const pitchIn = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
-  const yawIn = (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0);
+  const yawIn = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);    // Q=左偏航 E=右偏航
   const throttleKey = (keys.ShiftLeft || keys.ShiftRight) || (keys.ControlLeft || keys.ControlRight);
   if (keys.ShiftLeft || keys.ShiftRight) throttle += 0.5 * dt;
   if (keys.ControlLeft || keys.ControlRight) throttle -= 0.5 * dt;
