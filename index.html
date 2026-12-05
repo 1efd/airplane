@@ -2,12 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>飞行器模拟器 · 初代</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>飞行器模拟器 · 第二版</title>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
-html,body { width:100%; height:100%; overflow:hidden; background:#0a0f14; }
-canvas { display:block; }
+html,body { width:100%; height:100%; overflow:hidden; background:#0a0f14;
+            touch-action:none; -webkit-user-select:none; user-select:none;
+            -webkit-tap-highlight-color:transparent; overscroll-behavior:none; }
+canvas { display:block; touch-action:none; }
 .hud { position:fixed; top:14px; left:14px; z-index:10; color:#e8f6ff;
        font-family:"Segoe UI","Microsoft YaHei",sans-serif; font-size:13px; line-height:1.85;
        pointer-events:none; user-select:none; }
@@ -26,10 +32,54 @@ canvas { display:block; }
 #crash .s { margin-top:12px; font-size:16px; color:#ffd9c9; font-family:"Microsoft YaHei",sans-serif;
             letter-spacing:2px; animation:blink 1.2s infinite; }
 @keyframes blink { 50% { opacity:.35; } }
+#crash.tap { pointer-events:auto; cursor:pointer; }
 #err { position:fixed; top:0; left:0; right:0; z-index:99; display:none; background:#b32020; color:#fff;
        font:13px/1.6 Consolas,monospace; padding:8px 14px; white-space:pre-wrap; }
 #flash { position:fixed; inset:0; z-index:15; background:#fff; opacity:0; pointer-events:none; }
 #stall { color:#ff5a4a; font-weight:700; }
+
+/* ---- 移动端触控层（仅在触屏设备显示）---- */
+#touch { position:fixed; inset:0; z-index:12; display:none; pointer-events:none;
+         font-family:"Segoe UI","Microsoft YaHei",sans-serif; }
+#touch.on { display:block; }
+#stickBase { position:absolute; pointer-events:auto; touch-action:none;
+             left:max(20px, env(safe-area-inset-left)); bottom:max(24px, env(safe-area-inset-bottom));
+             width:140px; height:140px; border-radius:50%;
+             border:1.5px solid rgba(140,215,255,.40); background:rgba(10,30,44,.30);
+             box-shadow:inset 0 0 22px rgba(60,160,220,.16); }
+#stickKnob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px;
+             border-radius:50%; background:rgba(120,215,255,.34);
+             border:1.5px solid rgba(190,240,255,.72); will-change:transform; }
+#stickBase .lbl { position:absolute; left:0; right:0; bottom:-19px; text-align:center;
+                  font-size:11px; color:#9fc7dc; letter-spacing:.5px; }
+#padR { position:absolute; pointer-events:auto;
+        right:max(18px, env(safe-area-inset-right)); bottom:max(24px, env(safe-area-inset-bottom));
+        display:grid; grid-template-columns:repeat(2, 64px); grid-template-rows:repeat(2, 64px); gap:10px; }
+#padTop { position:absolute; pointer-events:auto; display:flex; flex-direction:column; gap:8px;
+          right:max(18px, env(safe-area-inset-right)); top:max(16px, env(safe-area-inset-top)); }
+.tbtn { -webkit-appearance:none; appearance:none; touch-action:none; padding:0;
+        border:1.5px solid rgba(140,215,255,.45); background:rgba(10,30,44,.42);
+        color:#d8f2ff; font-family:"Microsoft YaHei",sans-serif; font-weight:600;
+        display:flex; align-items:center; justify-content:center; }
+.tbtn:active, .tbtn.on { background:rgba(80,190,255,.46); border-color:rgba(200,245,255,.8); }
+#padR .tbtn { width:64px; height:64px; border-radius:50%; font-size:22px; }
+#padTop .tbtn { height:32px; padding:0 14px; border-radius:16px; font-size:12.5px; letter-spacing:.5px; }
+#hint { position:absolute; left:50%; transform:translateX(-50%);
+        bottom:calc(max(24px, env(safe-area-inset-bottom)) + 158px);
+        font-size:12px; color:#bfe2f4; text-shadow:0 1px 3px rgba(0,0,0,.9);
+        background:rgba(10,24,34,.5); border-radius:12px; padding:5px 14px;
+        max-width:88vw; text-align:center; white-space:nowrap; opacity:0; transition:opacity .3s; }
+#hint.show { opacity:1; }
+
+@media (max-width: 820px), (pointer: coarse) {
+  .hud { top:max(10px, env(safe-area-inset-top)); left:max(10px, env(safe-area-inset-left));
+         font-size:12px; line-height:1.7; }
+  .panel { padding:6px 11px; margin-bottom:6px; border-radius:9px; }
+  .panel b { min-width:46px; }
+  #help { display:none; }
+  #crash .t { font-size:34px; letter-spacing:5px; }
+  #crash .s { font-size:14px; }
+}
 </style>
 </head>
 <body>
@@ -47,7 +97,23 @@ canvas { display:block; }
   <div class="panel dim">世界种子 <b id="seed" class="dim" style="min-width:auto">-</b>（URL 加 ?seed=数字 换世界）</div>
 </div>
 <div id="help" class="panel">W 俯冲 / S 拉升 &nbsp;·&nbsp; A 左滚 / D 右滚 &nbsp;·&nbsp; Q 左偏 / E 右偏 &nbsp;·&nbsp; Shift/Ctrl 油门 &nbsp;·&nbsp; R 重置</div>
-<div id="crash"><div class="t">已 坠 毁</div><div class="s">按 R 键重生</div></div>
+<div id="touch">
+  <div id="stickBase"><div id="stickKnob"></div><div class="lbl">滚转 / 俯仰</div></div>
+  <div id="padR">
+    <button class="tbtn" data-hold="yawL" aria-label="左偏航">◀</button>
+    <button class="tbtn" data-hold="thrUp" aria-label="加油门">＋</button>
+    <button class="tbtn" data-hold="yawR" aria-label="右偏航">▶</button>
+    <button class="tbtn" data-hold="thrDn" aria-label="减油门">－</button>
+  </div>
+  <div id="padTop">
+    <button class="tbtn" id="gyroBtn">陀螺仪</button>
+    <button class="tbtn" id="centerBtn">置中</button>
+    <button class="tbtn" id="invertBtn">反向</button>
+    <button class="tbtn" id="resetBtn">重置</button>
+  </div>
+  <div id="hint"></div>
+</div>
+<div id="crash"><div class="t">已 坠 毁</div><div class="s" id="crashHint">按 R 键重生</div></div>
 <div id="err"></div>
 <div id="flash"></div>
 
@@ -72,6 +138,9 @@ canvas { display:block; }
 const SEED = (parseInt(new URLSearchParams(location.search).get('seed'), 10) || 1337);
 document.getElementById('seed').textContent = SEED;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 触屏设备判定：渲染精度、触控层、提示文案都依赖它
+const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0 ||
+                 /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || '');
 function hash2(x, z) {
   let n = (x * 374761393 + z * 668265263) ^ (SEED * 1013904223);
   n = (n ^ (n >>> 13)) * 1274126177;
@@ -98,7 +167,7 @@ function fbm(x, z, oct, lac, gain) {
 const renderer = (function () {
   try {
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.5 : 2));
     r.setSize(window.innerWidth, window.innerHeight);
     r.outputEncoding = THREE.sRGBEncoding;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -124,7 +193,7 @@ const hemiLight = new THREE.HemisphereLight(0xbfd8ff, 0x8f7a58, 0.7);
 scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xfff1dc, 1.35);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(IS_TOUCH ? 1024 : 2048, IS_TOUCH ? 1024 : 2048);
 sunLight.shadow.camera.left = -280; sunLight.shadow.camera.right = 280;
 sunLight.shadow.camera.top = 280; sunLight.shadow.camera.bottom = -280;
 sunLight.shadow.camera.near = 20; sunLight.shadow.camera.far = 1000;
@@ -695,6 +764,172 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 
+/* ---- 移动端输入：陀螺仪倾斜 + 触屏虚拟摇杆（键鼠仍然可用，三路叠加后限幅）---- */
+const touchIn = { roll: 0, pitch: 0, yaw: 0, thr: 0 };   // 摇杆 / 按钮产生的输入
+const gyro = {
+  on: false,                 // 是否已启用
+  ok: false,                 // 是否收到过有效数据
+  invert: 1,                 // 1 / -1：整体反向（个别机型轴向相反时用「反向」按钮）
+  base: null,                // 置中基准 {b, g}
+  tRoll: 0, tPitch: 0,       // 目标值（未平滑）
+  roll: 0, pitch: 0          // 平滑后的实际输入
+};
+const GYRO_FULL = 30;        // 倾斜 30° 打满舵
+const GYRO_DZ = 3;           // 3° 死区，抵消手抖与持握偏移
+
+// DOM 小工具（无头测试环境里元素是桩对象，全部做存在性判断）
+const on = (el, type, fn) => { if (el && el.addEventListener) el.addEventListener(type, fn); };
+const cls = (el, name, turnOn) => { if (el && el.classList) el.classList[turnOn ? 'add' : 'remove'](name); };
+
+const touchLayer = document.getElementById('touch');
+const stickBase = document.getElementById('stickBase');
+const stickKnob = document.getElementById('stickKnob');
+const hintEl = document.getElementById('hint');
+const crashEl = document.getElementById('crash');
+
+function setHint(msg, ms) {
+  if (!hintEl) return;
+  hintEl.textContent = msg;
+  cls(hintEl, 'show', true);
+  if (typeof setTimeout !== 'function') return;
+  clearTimeout(setHint._t);
+  if (ms !== 0) setHint._t = setTimeout(() => cls(hintEl, 'show', false), ms || 2600);
+}
+
+// 当前屏幕旋转角（横屏时设备 beta / gamma 的角色会互换）
+function screenAngleDeg() {
+  const s = window.screen;
+  if (s && s.orientation && typeof s.orientation.angle === 'number') return s.orientation.angle;
+  if (typeof window.orientation === 'number') return window.orientation;
+  return 0;
+}
+
+function onOrientation(e) {
+  if (!gyro.on) return;
+  if (e.beta === null && e.gamma === null) return;
+  const b = e.beta || 0, g = e.gamma || 0;
+  if (!gyro.base) { gyro.base = { b, g }; gyro.ok = true; return; }   // 首帧自动当作中立位
+  gyro.ok = true;
+  const a = ((screenAngleDeg() % 360) + 360) % 360;
+  const dB = b - gyro.base.b, dG = g - gyro.base.g;
+  // 相对中立位的倾斜量；横屏时换轴
+  let roll = dG, pitch = dB;
+  if (a === 90) { roll = dB; pitch = dG; }
+  else if (a === 270) { roll = -dB; pitch = -dG; }
+  else if (a === 180) { roll = -dG; pitch = -dB; }
+  const norm = v => clamp(Math.sign(v) * Math.max(0, Math.abs(v) - GYRO_DZ) / GYRO_FULL, -1, 1);
+  gyro.tRoll = -norm(roll) * gyro.invert;    // 向右压 = 右滚
+  gyro.tPitch = norm(pitch) * gyro.invert;   // 机头下压 = 俯冲
+}
+addEventListener('deviceorientation', onOrientation);
+addEventListener('orientationchange', () => {
+  gyro.base = null;                          // 屏幕转了，基准失效，需要重新置中
+  if (typeof setTimeout !== 'function') return;
+  setTimeout(() => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }, 240);
+});
+
+// 触屏设备：显示触控层，隐藏键盘提示，坠毁提示改成点击
+if (IS_TOUCH && touchLayer) {
+  cls(touchLayer, 'on', true);
+  const helpEl = document.getElementById('help');
+  if (helpEl && helpEl.style) helpEl.style.display = 'none';
+  const ch = document.getElementById('crashHint');
+  if (ch) ch.textContent = '点击屏幕重生';
+  const st = document.getElementById('stall');
+  if (st) st.textContent = '⚠ 失速 — 加油门! (＋)';
+}
+
+// —— 陀螺仪开关（iOS 13+ 必须由用户手势触发授权）——
+on(document.getElementById('gyroBtn'), 'click', () => {
+  const btn = document.getElementById('gyroBtn');
+  if (gyro.on) {
+    gyro.on = false; gyro.tRoll = gyro.tPitch = 0;
+    cls(btn, 'on', false);
+    setHint('陀螺仪已关闭 · 用左侧摇杆控制');
+    return;
+  }
+  if (typeof DeviceOrientationEvent === 'undefined') {
+    setHint('本设备不支持陀螺仪 · 用左侧摇杆控制');
+    return;
+  }
+  const start = () => {
+    gyro.base = null; gyro.on = true;
+    cls(btn, 'on', true);
+    setHint('把手机端平，点「置中」设为中立位');
+  };
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().then((r) => {
+      if (r === 'granted') start();
+      else setHint('陀螺仪权限被拒绝 · 用左侧摇杆控制');
+    }).catch(() => setHint('陀螺仪开启失败 · 用左侧摇杆控制'));
+  } else {
+    start();
+  }
+});
+
+// —— 置中 / 反向 / 重置 ——
+on(document.getElementById('centerBtn'), 'click', () => {
+  gyro.base = null;
+  gyro.tRoll = gyro.tPitch = gyro.roll = gyro.pitch = 0;
+  setHint('已置中');
+});
+on(document.getElementById('invertBtn'), 'click', () => {
+  gyro.invert = -gyro.invert;
+  setHint(gyro.invert > 0 ? '方向：标准' : '方向：已反向');
+});
+on(document.getElementById('resetBtn'), 'click', () => reset());
+on(crashEl, 'click', () => { if (state === 'crashed') reset(); });
+
+// —— 左侧虚拟摇杆：横向滚转、纵向俯仰 ——
+const STICK_R = 46;
+let stickId = null, sx0 = 0, sy0 = 0;
+function stickReset() {
+  stickId = null;
+  touchIn.roll = 0; touchIn.pitch = 0;
+  if (stickKnob && stickKnob.style) stickKnob.style.transform = 'translate(0px,0px)';
+}
+on(stickBase, 'pointerdown', (e) => {
+  if (e.preventDefault) e.preventDefault();
+  stickReset();
+  stickId = e.pointerId;
+  sx0 = e.clientX; sy0 = e.clientY;
+  if (stickBase.setPointerCapture) { try { stickBase.setPointerCapture(e.pointerId); } catch (err) {} }
+});
+on(stickBase, 'pointermove', (e) => {
+  if (e.pointerId !== stickId) return;
+  if (e.preventDefault) e.preventDefault();
+  let dx = e.clientX - sx0, dy = e.clientY - sy0;
+  const d = Math.sqrt(dx * dx + dy * dy);
+  if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; }
+  if (stickKnob && stickKnob.style) {
+    stickKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+  }
+  touchIn.roll = -clamp(dx / STICK_R, -1, 1);    // 往右拨 = 右滚
+  touchIn.pitch = clamp(dy / STICK_R, -1, 1);    // 往下拨 = 拉杆抬头
+});
+on(stickBase, 'pointerup', stickReset);
+on(stickBase, 'pointercancel', stickReset);
+on(stickBase, 'lostpointercapture', stickReset);
+
+// —— 右下按钮：偏航 / 油门 ——
+const HOLD = { yawL: ['yaw', 1], yawR: ['yaw', -1], thrUp: ['thr', 1], thrDn: ['thr', -1] };
+const holdBtns = document.querySelectorAll ? document.querySelectorAll('[data-hold]') : [];
+for (let i = 0; i < holdBtns.length; i++) {
+  const btn = holdBtns[i];
+  const m = HOLD[btn.getAttribute('data-hold')];
+  if (!m) continue;
+  const press = (e) => { if (e && e.preventDefault) e.preventDefault(); touchIn[m[0]] = m[1]; cls(btn, 'on', true); };
+  const rel = () => { touchIn[m[0]] = 0; cls(btn, 'on', false); };
+  on(btn, 'pointerdown', press);
+  on(btn, 'pointerup', rel);
+  on(btn, 'pointercancel', rel);
+  on(btn, 'pointerleave', rel);
+}
+
 let state = 'flying';          // flying | crashed
 let speed = 75;                // m/s
 let climbRate = 0;             // m/s（垂直速度）
@@ -726,6 +961,7 @@ const smokeTex = makeRadialTexture([[0, 'rgba(120,120,120,0.85)'], [0.6, 'rgba(9
 function crash() {
   if (state !== 'flying') return;
   state = 'crashed';
+  cls(crashEl, 'tap', true);      // 触屏上允许点屏幕重生
   speed = 0; climbRate = 0; throttle = 0;
   const p = fighter.group.position.clone();
   fighter.group.visible = false;
@@ -891,6 +1127,7 @@ function reset() {
   camCtl.look.copy(fighter.group.position).addScaledVector(_fwd, 60).add(_v1.set(0, -8, 0));
   camera.position.copy(camCtl.pos);
   shakeT = 0; flashT = 0;
+  cls(crashEl, 'tap', false);
   document.getElementById('crash').style.display = 'none';
 }
 
@@ -927,12 +1164,19 @@ function checkCollision() {
 }
 
 function updateFlight(dt, t) {
-  const rollIn = (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0);   // A=左滚 D=右滚
-  const pitchIn = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
-  const yawIn = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);    // Q=左偏航 E=右偏航
-  const throttleKey = (keys.ShiftLeft || keys.ShiftRight) || (keys.ControlLeft || keys.ControlRight);
-  if (keys.ShiftLeft || keys.ShiftRight) throttle += 0.5 * dt;
-  if (keys.ControlLeft || keys.ControlRight) throttle -= 0.5 * dt;
+  // 陀螺仪输入平滑（关闭时目标归零，松手不会跳变）
+  const gk = 1 - Math.exp(-12 * dt);
+  gyro.roll += ((gyro.on ? gyro.tRoll : 0) - gyro.roll) * gk;
+  gyro.pitch += ((gyro.on ? gyro.tPitch : 0) - gyro.pitch) * gk;
+
+  // 三路输入叠加：键盘 + 触屏摇杆/按钮 + 陀螺仪，最后限幅到 [-1,1]
+  const rollIn = clamp((keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0) + touchIn.roll + gyro.roll, -1, 1);   // A=左滚 D=右滚
+  const pitchIn = clamp((keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + touchIn.pitch + gyro.pitch, -1, 1);
+  const yawIn = clamp((keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0) + touchIn.yaw, -1, 1);    // Q=左偏航 E=右偏航
+  const thrIn = ((keys.ShiftLeft || keys.ShiftRight) ? 1 : 0)
+              - ((keys.ControlLeft || keys.ControlRight) ? 1 : 0) + touchIn.thr;
+  const throttleKey = thrIn !== 0;
+  if (thrIn !== 0) throttle += 0.5 * thrIn * dt;
   throttle = clamp(throttle, 0, 1);
 
   // —— 姿态：全程四元数，避免欧拉角在俯仰 ±90° 处突变 ——
